@@ -254,6 +254,24 @@ journalctl -u wordpress-deploy            # logs of the automatic runs
 `site` bypasses pause, blocks, and the canary order. A rollback leaves the site
 up, so uptime monitoring does not see it; check `status` after merging.
 
+## Changing a site's domain
+
+`change-site-domain.sh` moves an existing site to a new hostname, for example
+from a preview domain to its final one. It only reports by default; `--apply`
+backs up the site, checks HTTPS on the new hostname, then replaces
+`https://<old-domain>` in the database and `DOMAIN` in the site's `.env`.
+
+```bash
+./scripts/change-site-domain.sh <site> <new-hostname>   # dry run
+./scripts/change-site-domain.sh <site> <new-hostname> --apply --origin-ip <IPv4>
+```
+
+`--apply` needs the site's database password in the environment and DNS for the
+new hostname, and holds the `deploy.sh` lock while it runs. Links with other
+spellings of the old address (`http://`, `//`, JSON-escaped) are counted but not
+changed. If it fails after the URL change started, follow `recovery.txt` in the
+printed backup directory.
+
 ## Repository validation
 
 Run all application-stack checks before provisioning or committing changes:
@@ -264,8 +282,8 @@ Run all application-stack checks before provisioning or committing changes:
 
 The command checks Bash syntax, runs ShellCheck, validates the cloud-init YAML,
 renders every Compose file, tests both Nginx configurations in the pinned Nginx
-image, and checks the Git diff for whitespace errors. It does not start the
-WordPress stacks.
+image, runs the domain-switch tests with fake commands, and checks the Git diff
+for whitespace errors. It does not start the WordPress stacks.
 
 
 For CI workflows and their setup, see the [automation guide](../.github/README.md).
