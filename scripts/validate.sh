@@ -11,6 +11,7 @@ require_command docker
 require_command git
 require_command shellcheck
 require_command yamllint
+require_command python3
 require_docker_compose
 
 SHELL_SCRIPTS=(
@@ -22,6 +23,7 @@ SHELL_SCRIPTS=(
   "$REPO_DIR/scripts/site-compose.sh"
   "$REPO_DIR/scripts/deploy.sh"
   "$REPO_DIR/scripts/install-deploy-timer.sh"
+  "$REPO_DIR/scripts/change-site-domain.sh"
   "$REPO_DIR/scripts/validate.sh"
   "$REPO_DIR/scripts/lib/validation.sh"
   "$REPO_DIR/.github/security/select-reviewed-findings.sh"
@@ -33,6 +35,9 @@ bash -n "${SHELL_SCRIPTS[@]}"
 
 echo "Running ShellCheck..."
 shellcheck -P "$REPO_DIR" "${SHELL_SCRIPTS[@]}"
+
+echo "Checking domain-switch safety with isolated command fixtures..."
+python3 "$REPO_DIR/scripts/test-change-site-domain.py"
 
 echo "Checking reviewed security-finding scope..."
 bash "$REPO_DIR/.github/security/test-reviewed-findings.sh"
