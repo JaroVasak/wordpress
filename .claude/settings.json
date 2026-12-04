@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(bash -n *)",
+      "Bash(shellcheck *)",
+      "Bash(./scripts/validate.sh)",
+      "Bash(bash .claude/hooks/test-guard.sh)",
+      "Bash(terraform -chdir=infra fmt -check*)",
+      "Bash(terraform -chdir=infra validate*)",
+      "Bash(terraform -chdir=infra test*)",
+      "Bash(mise exec -- terraform -chdir=infra fmt -check*)",
+      "Bash(mise exec -- terraform -chdir=infra validate*)",
+      "Bash(mise exec -- terraform -chdir=infra test*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr diff*)",
+      "Bash(gh pr checks*)",
+      "Bash(gh run list*)",
+      "Bash(gh run view*)"
+    ],
+    "deny": [
+      "Read(./shared/traefik/acme.json)",
+      "Read(**/*.tfstate)",
+      "Read(**/*.tfstate.*)",
+      "Read(**/*.tfvars)",
+      "Read(**/*.tfvars.json)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.kube/config)",
+      "Read(~/.ssh/id_*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-shell.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

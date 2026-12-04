@@ -28,6 +28,9 @@ SHELL_SCRIPTS=(
   "$REPO_DIR/scripts/lib/validation.sh"
   "$REPO_DIR/.github/security/select-reviewed-findings.sh"
   "$REPO_DIR/.github/security/test-reviewed-findings.sh"
+  "$REPO_DIR/.claude/hooks/guard.sh"
+  "$REPO_DIR/.claude/hooks/lint-shell.sh"
+  "$REPO_DIR/.claude/hooks/test-guard.sh"
 )
 
 echo "Checking Bash syntax..."
@@ -41,6 +44,9 @@ python3 "$REPO_DIR/scripts/test-change-site-domain.py"
 
 echo "Checking reviewed security-finding scope..."
 bash "$REPO_DIR/.github/security/test-reviewed-findings.sh"
+
+echo "Checking Claude Code hook guards..."
+bash "$REPO_DIR/.claude/hooks/test-guard.sh"
 
 echo "Checking cloud-init configuration..."
 cloud-init schema --config-file "$REPO_DIR/infra/cloud-init.yaml.tftpl"
