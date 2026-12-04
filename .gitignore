@@ -1,5 +1,8 @@
 .env
-.claude/
+# Claude Code: only the shared settings and hooks are tracked.
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 backups/
 local/.env
 shared/traefik/acme.json
