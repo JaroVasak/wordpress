@@ -35,7 +35,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep|mcp__.*",
+        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit|Grep",
         "hooks": [
           {
             "type": "command",
