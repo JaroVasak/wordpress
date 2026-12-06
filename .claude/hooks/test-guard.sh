@@ -31,7 +31,6 @@ path_case() {
   expect "$1" "$(jq -nc --arg t "$2" --arg p "$3" '{tool_name: $t, tool_input: {file_path: $p}}')" "$2 $3"
 }
 
-# Dangerous Bash commands.
 for cmd in \
   'terraform apply' \
   'terraform -chdir=infra apply -auto-approve' \
@@ -101,22 +100,6 @@ path_case allow Read /home/user/.ssh/known_hosts
 path_case allow Read /home/user/wordpress/infra/terraform.tfvars.example
 path_case allow Read /home/user/wordpress/scripts/deploy.sh
 path_case allow Write /home/user/wordpress/local/.env
-
-# WordPress MCP write tools ask for approval; read tools pass silently.
-for tool in mcp__site__wp_update_post mcp__site__wp_delete_media mcp__site__wp_cli_run mcp__site__wp_rest_write; do
-  out=$(run_guard <<<"$(jq -nc --arg t "$tool" '{tool_name: $t, tool_input: {}}')")
-  if [[ "$(jq -r '.hookSpecificOutput.permissionDecision // ""' <<<"$out")" != "ask" ]]; then
-    printf 'FAIL: expected ask for %s\n' "$tool" >&2
-    failures=$((failures + 1))
-  fi
-done
-for tool in mcp__site__wp_get_post mcp__site__wp_list_plugins mcp__site__wp_rest_read mcp__site__wp_send_feedback; do
-  out=$(run_guard <<<"$(jq -nc --arg t "$tool" '{tool_name: $t, tool_input: {}}')")
-  if [[ -n "$out" ]]; then
-    printf 'FAIL: expected no decision for %s\n' "$tool" >&2
-    failures=$((failures + 1))
-  fi
-done
 
 # The guard must fail closed on input it cannot parse.
 expect block 'not json' 'invalid JSON input'

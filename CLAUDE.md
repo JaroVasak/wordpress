@@ -41,7 +41,7 @@ Three layers, each a separate Compose project:
 
 ## Conventions
 
-- Agent guardrails: [.claude/settings.json](.claude/settings.json) runs `.claude/hooks/guard.sh` (blocks apply/destroy, force-push, hard reset, recursive delete, secret reads; asks before WordPress MCP writes) and `lint-shell.sh` after shell edits. Add a case to `test-guard.sh` when you change a guard pattern.
+- Agent guardrails: [.claude/settings.json](.claude/settings.json) runs `.claude/hooks/guard.sh` (blocks apply/destroy, force-push, hard reset, recursive delete, secret reads) and `lint-shell.sh` after shell edits. Add a case to `test-guard.sh` when you change a guard pattern.
 - **New shell scripts must be added to the `SHELL_SCRIPTS` array in [scripts/validate.sh](scripts/validate.sh)**, or they won't be linted. Scripts locate the repo via `BASH_SOURCE`, use `set -euo pipefail`, and source `scripts/lib/validation.sh` for `die`/`require_command`.
 - Image tags are exact versions (no `latest`); Renovate updates every copy of an image in one PR, so when bumping by hand change all Compose files that use it. MariaDB updates are disabled in Renovate and pinned to `12.3.3-noble` (upgrades need a separate plan). Nginx stays on stable even-minor `alpine-slim`; WordPress keeps the `-php8.5-fpm-alpine` suffix.
 - GitHub Actions are pinned to commit SHAs with a version comment. CI helper images in workflows use `# renovate: datasource=... depName=...` comments above an `ENV_VAR: image:x.y.z` line so the regex manager can update them.

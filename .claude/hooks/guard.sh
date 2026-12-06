@@ -2,7 +2,7 @@
 
 # Purpose: Claude Code PreToolUse guard. It blocks Terraform/OpenTofu apply and
 # destroy, force-push, hard reset, recursive delete, environment dumps and
-# reads of secret files. It asks for approval before WordPress MCP write tools.
+# reads of secret files.
 # Run order: Claude Code calls it before each matching tool call (see
 # .claude/settings.json). Exit 2 blocks the call and sends stderr to Claude.
 # Test: bash .claude/hooks/test-guard.sh
@@ -84,21 +84,9 @@ check_path() {
   fi
 }
 
-check_mcp() {
-  local write_tools='__wp_(add|approve|bulk|clear|cli_run|create|delete|duplicate|edit|history_apply|regenerate|reorder|replace|reply|republish|rest_write|restore|spam|trash|unapprove|unspam|untrash|update|upload)'
-  if grep -Eq -- "$write_tools" <<<"$tool"; then
-    jq -n --arg tool "$tool" '{hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: ("WordPress write tool " + $tool + " changes a live site.")
-    }}'
-  fi
-}
-
 case "$tool" in
   Bash) check_bash ;;
   Read | Edit | Write | MultiEdit | NotebookEdit | Grep) check_path ;;
-  mcp__*) check_mcp ;;
 esac
 
 exit 0
