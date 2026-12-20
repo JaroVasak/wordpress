@@ -106,8 +106,20 @@ proxy. The proxy does not publish a host port.
 ## Shared-service updates
 
 Review image changes in [docker-compose.yml](docker-compose.yml), back up data,
-and test before recreating shared services. Load the existing Cloudflare and
-MariaDB root secrets, then run `./scripts/bootstrap.sh` from the repository root.
+and test before recreating shared services. Do not use `bootstrap.sh` for an
+image update: it rewrites `shared/.env` and stops if you decline. From the
+repository root, run in `./scripts/bws-shell.sh`:
+
+```bash
+docker compose -f shared/docker-compose.yml pull
+docker compose -f shared/docker-compose.yml up -d --wait --wait-timeout 120
+```
+
+Compose recreates only the services whose configuration changed. A Traefik
+restart interrupts all sites for a few seconds. `deploy.sh status` shows only
+the last commit that changed `shared/`; check the running images with
+`docker ps`.
+
 MariaDB is pinned to `12.3.3-noble` on the LTS release series; database upgrades
 require a tested backup and rollback plan. `MARIADB_AUTO_UPGRADE=1` lets the
 official entrypoint run required system-table upgrades before serving requests.
