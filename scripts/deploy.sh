@@ -386,7 +386,7 @@ cmd_fetch() {
   git -C "$REPO_DIR" log --oneline "$old..$new"
   if ! git -C "$REPO_DIR" diff --quiet "$old" "$new" -- shared/; then
     echo "NOTICE: shared/ changed. Shared services are not updated automatically;"
-    echo "apply the change with scripts/bootstrap.sh in scripts/bws-shell.sh."
+    echo "apply the change in scripts/bws-shell.sh; see shared/README.md#shared-service-updates."
   fi
 }
 
