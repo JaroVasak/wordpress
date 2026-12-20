@@ -68,6 +68,7 @@ services:
       - "--entrypoints.websecure.address=:443"
       - "--entrypoints.websecure.http.aliasheadersstrategy=delete"
       - "--ping=true"
+      - "--entrypoints.traefik.http.aliasheadersstrategy=delete"
       # yamllint disable rule:line-length
       - "--certificatesresolvers.cloudflare.acme.email=${ACME_EMAIL:?ACME_EMAIL is required}"
       - "--certificatesresolvers.cloudflare.acme.storage=/acme.json"
