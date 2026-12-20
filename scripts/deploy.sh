@@ -35,7 +35,8 @@ Automatic commands (run by the wordpress-deploy systemd timer):
   fetch               Fast-forward the checkout to origin/$DEPLOY_BRANCH.
   rollout             Move the other listed sites to the canary's version once it
                       has run for $SOAK_HOURS hours, then move the canary (first
-                      listed site) to the current template.
+                      listed site) to the current template. Then remove unused
+                      Docker images, unless the run failed or is paused.
 
 Operator commands:
   status              Show the checkout, versions, and each site's last result.
@@ -45,6 +46,7 @@ Operator commands:
                       even if its files already match the template.
   pause | resume      Stop or restart the automatic fetch and rollout.
   unblock             Allow a version that failed before to be retried.
+  cleanup             Remove unused Docker images now.
 EOF
 }
 
@@ -222,6 +224,13 @@ staged_compose() {
 
 ensure_image() {
   docker image inspect "$1" >/dev/null 2>&1 || docker pull --quiet "$1" >/dev/null
+}
+
+# Removes images that no container uses, running or stopped. Never touches
+# containers or volumes. A later rollback pulls a removed image again.
+prune_images() {
+  echo "Removing unused Docker images..."
+  docker image prune --all --force
 }
 
 # Reads the password from the environment (for example a bws-shell session) or
@@ -630,17 +639,27 @@ cmd_unblock() {
   echo "Failed versions can be retried by the next rollout."
 }
 
+cmd_cleanup() {
+  require_command docker
+  acquire_lock
+  prune_images
+}
+
 COMMAND=${1:-}
 (( $# == 0 )) || shift
 case "$COMMAND" in
   fetch) (( $# == 0 )) || die "Usage: $0 fetch"; cmd_fetch ;;
-  rollout) (( $# == 0 )) || die "Usage: $0 rollout"; cmd_rollout ;;
+  rollout) (( $# == 0 )) || die "Usage: $0 rollout"
+    cmd_rollout
+    # A failed rollout exits above, so its images stay available.
+    is_paused || prune_images || echo "WARNING: image cleanup failed." >&2 ;;
   site) cmd_site "$@" ;;
   diff) (( $# <= 1 )) || die "Usage: $0 diff [site]"; cmd_diff "$@" ;;
   status) cmd_status ;;
   pause) cmd_pause ;;
   resume) cmd_resume ;;
   unblock) cmd_unblock ;;
+  cleanup) (( $# == 0 )) || die "Usage: $0 cleanup"; cmd_cleanup ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
 esac
