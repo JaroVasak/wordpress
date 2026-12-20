@@ -20,6 +20,8 @@ HEALTH_INTERVAL=10
 # Traefik answers 404 for a site until it has registered the recreated container.
 ROUTE_SETTLE_SECONDS=10
 WAIT_TIMEOUT=180
+# Versions of each Docker image that the cleanup keeps, newest download first.
+KEEP_IMAGES=2
 
 # Files owned by the template in every site directory. Everything else in a site
 # directory (.env, wp-content/, nginx.d/, php.d/, compose.override.yml) is per-site.
@@ -35,7 +37,7 @@ Automatic commands (run by the wordpress-deploy systemd timer):
   fetch               Fast-forward the checkout to origin/$DEPLOY_BRANCH.
   rollout             Move the other listed sites to the canary's version once it
                       has run for $SOAK_HOURS hours, then move the canary (first
-                      listed site) to the current template. Then remove unused
+                      listed site) to the current template. Then remove old
                       Docker images, unless the run failed or is paused.
 
 Operator commands:
@@ -46,7 +48,8 @@ Operator commands:
                       even if its files already match the template.
   pause | resume      Stop or restart the automatic fetch and rollout.
   unblock             Allow a version that failed before to be retried.
-  cleanup             Remove unused Docker images now.
+  cleanup             Remove old Docker images now. Keeps images in use and the
+                      $KEEP_IMAGES most recently downloaded versions of each image.
 EOF
 }
 
@@ -226,11 +229,30 @@ ensure_image() {
   docker image inspect "$1" >/dev/null 2>&1 || docker pull --quiet "$1" >/dev/null
 }
 
-# Removes images that no container uses, running or stopped. Never touches
-# containers or volumes. A later rollback pulls a removed image again.
+# Removes old image versions. Keeps every image that a running or stopped
+# container uses, and the KEEP_IMAGES most recently downloaded versions of each
+# image. Sorts by download time: the build date does not show what was used last.
+# Each step checks its own result: the caller uses `||`, which disables `set -e`.
 prune_images() {
-  echo "Removing unused Docker images..."
-  docker image prune --all --force
+  local refs used ref downloaded list="" old failed=0
+  echo "Removing old Docker images (keeping $KEEP_IMAGES versions of each)..."
+  docker image prune --force || return 1
+  used=$(docker ps --all --format '{{.Image}}') || return 1
+  refs=$(docker image ls --format '{{.Repository}}:{{.Tag}}') || return 1
+  while IFS= read -r ref; do
+    [[ -n "$ref" && "$ref" != *"<none>"* ]] || continue
+    downloaded=$(docker image inspect --format '{{json .Metadata.LastTagTime}}' "$ref") || return 1
+    list+="${ref%:*} $downloaded $ref"$'\n'
+  done <<< "$refs"
+  old=$(printf '%s' "$list" | sort -k1,1 -k2,2r |
+    awk -v keep="$KEEP_IMAGES" '++count[$1] > keep { print $3 }') || return 1
+  while IFS= read -r ref; do
+    [ -n "$ref" ] || continue
+    grep -Fxq -- "$ref" <<< "$used" && continue
+    # Without --force, Docker also refuses to remove an image in use.
+    docker image rm "$ref" || failed=1
+  done <<< "$old"
+  return "$failed"
 }
 
 # Reads the password from the environment (for example a bws-shell session) or

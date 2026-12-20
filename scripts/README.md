@@ -210,9 +210,11 @@ Each run:
    - Nothing changes if any listed site's home page does not answer with a
      2xx or 3xx status.
 
-After a successful rollout, the run removes Docker images that no container
-uses. It does not touch containers or volumes. A paused or failed run removes
-nothing.
+Each run that ends without an error, even if it updates no site, removes old
+Docker images. It keeps every image that a container uses and the two most
+recently downloaded versions of each image, so the previous version stays
+available for a rollback. It does not touch containers or volumes. A paused or
+failed run removes nothing.
 
 Merges that change only docs, scripts, CI, or `infra/` restart no site.
 
@@ -252,7 +254,7 @@ first update removes the `-` lines, so move hand edits into
 ./scripts/deploy.sh site <site> [--force] # update one site to the template now
 ./scripts/deploy.sh pause | resume        # stop or restart the timer's work
 ./scripts/deploy.sh unblock               # retry blocked versions
-./scripts/deploy.sh cleanup               # remove unused Docker images now
+./scripts/deploy.sh cleanup               # remove old Docker images now
 journalctl -u wordpress-deploy            # logs of the automatic runs
 ```
 
